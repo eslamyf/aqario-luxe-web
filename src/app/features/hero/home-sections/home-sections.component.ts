@@ -92,7 +92,7 @@ export class HomeSectionsComponent implements OnInit, OnDestroy, AfterViewInit {
   ];
 
   phoneNumber = '01028103634';
-  emailAddress = 'eslam9076460@gmail.com';
+  emailAddress = 'eslam.y.fawzy@gmail.com';
   copiedType: 'phone' | 'email' | null = null;
 
   openWhatsApp(): void {
@@ -100,7 +100,7 @@ export class HomeSectionsComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   openMailto(): void {
-    window.location.href = 'mailto:eslam9076460@gmail.com';
+    window.location.href = 'mailto:eslam.y.fawzy@gmail.com';
   }
 
   copyPhone(event: MouseEvent): void {
