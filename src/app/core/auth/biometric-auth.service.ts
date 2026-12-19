@@ -55,7 +55,14 @@ export class BiometricAuthService {
           displayName: opts.user.displayName,
         },
         pubKeyCredParams: opts.pubKeyCredParams,
-        authenticatorSelection: opts.authenticatorSelection,
+        authenticatorSelection: {
+          ...opts.authenticatorSelection,
+          authenticatorAttachment: 'platform',
+          residentKey: 'preferred',
+          userVerification: 'required',
+        },
+        // @ts-ignore — WebAuthn Level 3 hint forces built-in device sensor (no QR code)
+        hints: ['client-device'],
         timeout: opts.timeout || 60000,
       },
     })) as PublicKeyCredential | null;
@@ -89,9 +96,12 @@ export class BiometricAuthService {
         challenge: this.base64UrlToBuffer(opts.challenge),
         timeout: opts.timeout || 60000,
         userVerification: 'required',
+        // @ts-ignore — WebAuthn Level 3 hint forces built-in device sensor (no QR code)
+        hints: ['client-device'],
         allowCredentials: (opts.allowCredentials || []).map((c: any) => ({
           type: 'public-key',
           id: this.base64UrlToBuffer(c.id),
+          transports: ['internal'],
         })),
       },
     })) as PublicKeyCredential | null;
@@ -138,9 +148,12 @@ export class BiometricAuthService {
         challenge: this.base64UrlToBuffer(opts.challenge),
         timeout: opts.timeout || 60000,
         userVerification: 'required',
+        // @ts-ignore — WebAuthn Level 3 hint forces built-in device sensor (no QR code)
+        hints: ['client-device'],
         allowCredentials: (opts.allowCredentials || []).map((c: any) => ({
           type: 'public-key',
           id: this.base64UrlToBuffer(c.id),
+          transports: ['internal'],
         })),
       },
     })) as PublicKeyCredential | null;

@@ -436,9 +436,9 @@ export class AuthModalComponent implements OnInit, OnDestroy {
             this.verifyOtpForm.reset();
             this.switchTab('verify-otp');
             this.notificationSvc.show(
-              res.message || (this.translateService.currentLang === 'ar'
-                ? 'تم إرسال رمز تحقق إلى بريد الأدمن الخاص بك.'
-                : 'A verification code has been sent to your admin email.'),
+              this.translateService.currentLang === 'ar'
+                ? 'تم إرسال رمز تحقق مكون من 6 أرقام إلى بريدك الإلكتروني.'
+                : 'A 6-digit verification code has been sent to your email.',
               'info'
             );
           });
@@ -546,7 +546,19 @@ export class AuthModalComponent implements OnInit, OnDestroy {
           } catch (bioErr: any) {
             this.zone.run(() => {
               this.isLoading = false;
-              const msg = bioErr?.error?.message || bioErr?.message || 'Biometric verification failed.';
+              const isAr = this.translateService.currentLang === 'ar';
+              const rawMsg = String(bioErr?.error?.message || bioErr?.message || '');
+              const isCancelledOrTimeout =
+                bioErr?.name === 'NotAllowedError' ||
+                bioErr?.name === 'AbortError' ||
+                rawMsg.includes('webauthn') ||
+                rawMsg.toLowerCase().includes('timed out') ||
+                rawMsg.toLowerCase().includes('not allowed');
+              const msg = isCancelledOrTimeout
+                ? (isAr
+                    ? 'تم إلغاء التحقق بالبصمة أو انتهى الوقت. تأكد من تفعيل بصمة الجهاز أو Windows Hello وحاول مرة أخرى.'
+                    : 'Biometric verification was cancelled or timed out. Make sure device fingerprint / Windows Hello is enabled and try again.')
+                : (rawMsg || (isAr ? 'فشل التحقق بالبصمة.' : 'Biometric verification failed.'));
               this.errorMsg = msg;
               this.notificationSvc.show(msg, 'error');
             });
@@ -719,7 +731,12 @@ export class AuthModalComponent implements OnInit, OnDestroy {
           this.registeredEmail = res.email || email;
           this.verifyOtpForm.reset();
           this.switchTab('verify-otp');
-          this.notificationSvc.show(res.message || 'OTP sent to your admin email.', 'info');
+          this.notificationSvc.show(
+            this.translateService.currentLang === 'ar'
+              ? 'تم إرسال رمز تحقق مكون من 6 أرقام إلى بريدك الإلكتروني.'
+              : 'A 6-digit verification code has been sent to your email.',
+            'info'
+          );
           return;
         }
         const userObj = res?.data?.user;
@@ -739,7 +756,19 @@ export class AuthModalComponent implements OnInit, OnDestroy {
     } catch (err: any) {
       this.zone.run(() => {
         this.isLoading = false;
-        const msg = err?.error?.message || err?.message || 'Biometric verification failed.';
+        const isAr = this.translateService.currentLang === 'ar';
+        const rawMsg = String(err?.error?.message || err?.message || '');
+        const isCancelledOrTimeout =
+          err?.name === 'NotAllowedError' ||
+          err?.name === 'AbortError' ||
+          rawMsg.includes('webauthn') ||
+          rawMsg.toLowerCase().includes('timed out') ||
+          rawMsg.toLowerCase().includes('not allowed');
+        const msg = isCancelledOrTimeout
+          ? (isAr
+              ? 'تم إلغاء التحقق بالبصمة أو انتهى الوقت. تأكد من تفعيل بصمة الجهاز أو Windows Hello وحاول مرة أخرى.'
+              : 'Biometric verification was cancelled or timed out. Make sure device fingerprint / Windows Hello is enabled and try again.')
+          : (rawMsg || (isAr ? 'فشل التحقق بالبصمة.' : 'Biometric verification failed.'));
         this.errorMsg = msg;
         this.notificationSvc.show(msg, 'error');
       });
