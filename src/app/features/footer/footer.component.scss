@@ -67,7 +67,7 @@
   display: block;
 
   [data-theme="dark"] & {
-    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.75)) brightness(1.25);
+    filter: none;
   }
 }
 

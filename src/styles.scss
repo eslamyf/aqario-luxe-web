@@ -109,8 +109,8 @@ img[src*="logo.png"],
 .footer-logo-img,
 .auth-logo-img,
 .brand-logo {
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.75)) brightness(1.25) !important;
-  transition: transform 0.3s var(--transition, ease), filter 0.3s var(--transition, ease);
+  filter: none !important;
+  transition: transform 0.3s var(--transition, ease);
 }
 
 img[src*="logo.png"]:hover,
@@ -118,7 +118,7 @@ img[src*="logo.png"]:hover,
 .brand-logo-img-sidebar:hover,
 .footer-logo-img:hover,
 .auth-logo-img:hover {
-  filter: drop-shadow(0 0 5px rgba(201, 169, 110, 0.95)) brightness(1.35) !important;
+  filter: none !important;
 }
 
 // ── Reset ────────────────────────────────────────────────────

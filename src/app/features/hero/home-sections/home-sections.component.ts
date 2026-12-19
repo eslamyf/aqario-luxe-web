@@ -52,6 +52,9 @@ export class HomeSectionsComponent implements OnInit, OnDestroy, AfterViewInit {
   openAccordion: number | null = 0;
 
   activeCardIndex = 0;
+  highlightedCardIndex: number | null = null;
+  private isManualSelection = false;
+  private manualSelectTimer: any = null;
   canScrollLeft = false;
   canScrollRight = true;
 
@@ -197,11 +200,14 @@ export class HomeSectionsComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onPropsScroll(): void {
+    if (this.isManualSelection) return;
     this.updateScrollState();
   }
 
   onMouseDown(event: MouseEvent): void {
     if (event.button !== 0) return;
+    this.isManualSelection = false;
+    this.highlightedCardIndex = null;
     const grid = event.currentTarget as HTMLElement;
     if (!grid) return;
 
@@ -257,6 +263,19 @@ export class HomeSectionsComponent implements OnInit, OnDestroy, AfterViewInit {
     }, 50);
   }
 
+  prevCard(): void {
+    if (this.featuredProperties.length <= 1) return;
+    const prev = this.activeCardIndex > 0 ? this.activeCardIndex - 1 : 0;
+    this.scrollToCard(prev);
+  }
+
+  nextCard(): void {
+    const last = this.featuredProperties.length - 1;
+    if (last <= 0) return;
+    const next = this.activeCardIndex < last ? this.activeCardIndex + 1 : last;
+    this.scrollToCard(next);
+  }
+
   scrollToCard(index: number): void {
     const grid = document.querySelector('.featured-section .props-grid') as HTMLElement;
     if (!grid) return;
@@ -264,11 +283,20 @@ export class HomeSectionsComponent implements OnInit, OnDestroy, AfterViewInit {
     const cards = grid.querySelectorAll('app-property-card, .prop-skeleton');
     if (!cards[index]) return;
 
-    const targetCard = cards[index] as HTMLElement;
-    const cardLeft = targetCard.offsetLeft;
-    grid.scrollTo({ left: cardLeft, behavior: 'smooth' });
+    // Lock manual selection so updateScrollState() never snaps #8 back to #5!
+    this.isManualSelection = true;
     this.activeCardIndex = index;
-    setTimeout(() => this.updateScrollState(), 350);
+    this.highlightedCardIndex = index;
+    if (this.manualSelectTimer) clearTimeout(this.manualSelectTimer);
+
+    const targetCard = cards[index] as HTMLElement;
+    targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+
+    // Keep the clicked number active until user manually scrolls/drags again
+    this.manualSelectTimer = setTimeout(() => {
+      this.isManualSelection = false;
+    }, 1200);
+    this.cdr.detectChanges();
   }
 
   updateScrollState(): void {

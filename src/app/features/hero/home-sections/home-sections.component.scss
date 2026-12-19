@@ -214,13 +214,13 @@
 // ─── Section 2: Featured Properties ─────────────────────────────────────────
 
 .featured-section {
-  padding: 100px 0;
+  padding: 18px 0 72px;
   background: var(--obsidian);
   overflow: hidden;
-  min-height: 580px;
+  min-height: 540px;
 
   @media (max-width: 768px) {
-    padding: 44px 0;
+    padding: 20px 0 40px;
     min-height: 440px;
   }
 }
@@ -229,9 +229,17 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 48px;
-  gap: 24px;
+  margin-bottom: 14px;
+  gap: 20px;
   flex-wrap: wrap;
+
+  .section-eyebrow {
+    margin-bottom: 6px;
+  }
+
+  .section-title {
+    margin-bottom: 4px;
+  }
 }
 
 .props-carousel-wrapper {
@@ -356,35 +364,89 @@
   }
 }
 
-// ── Universal Pagination Dots ─────────────────────────────────────────────
-.carousel-dots {
+// ── Clean Arrow Navigation + Counter ─────────────────────────────────────
+.carousel-nav {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 14px;
+  margin-top: 18px;
   margin-bottom: 24px;
   width: 100%;
+}
 
-  .dot-btn {
-    width: 8px;
-    height: 8px;
-    border-radius: 4px;
-    background: rgba(201, 169, 110, 0.3);
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+.carousel-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
 
-    &:hover {
-      background: rgba(201, 169, 110, 0.6);
-    }
+  &:hover:not(:disabled) {
+    background: var(--brand-gold);
+    border-color: var(--brand-gold);
+    color: #ffffff;
+    transform: scale(1.05);
+  }
 
-    &.active {
-      width: 24px;
-      background: var(--brand-gold, #C9A96E);
-      box-shadow: 0 0 10px rgba(201, 169, 110, 0.5);
-    }
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+:host-context([data-theme='dark']) .carousel-arrow:hover:not(:disabled) {
+  color: #0a0b0e;
+}
+
+:host-context([dir='ltr']) .carousel-arrow i {
+  transform: rotate(180deg);
+}
+
+.carousel-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 68px;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: var(--brand-gold);
+    font-weight: 800;
+  }
+
+  .sep {
+    opacity: 0.5;
+  }
+}
+
+// ── Selected Card Highlight Ring when clicking page numbers ──
+.featured-section .props-grid app-property-card {
+  display: block;
+  border-radius: 18px;
+  transition: transform 0.28s ease, box-shadow 0.28s ease, outline-color 0.28s ease;
+  outline: 2.5px solid transparent;
+  outline-offset: 2px;
+
+  &.is-highlighted {
+    outline-color: var(--brand-gold);
+    transform: translateY(-4px);
+    box-shadow: 0 14px 32px rgba(201, 169, 110, 0.32);
+    z-index: 2;
   }
 }
 

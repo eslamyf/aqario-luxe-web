@@ -105,8 +105,8 @@
   width: auto !important;
   object-fit: contain;
   display: block;
-  transition: transform 0.3s var(--transition), filter 0.3s var(--transition);
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.75)) brightness(1.25);
+  transition: transform 0.3s var(--transition);
+  filter: none;
 
   @media (max-width: 768px) {
     height: 30px !important;

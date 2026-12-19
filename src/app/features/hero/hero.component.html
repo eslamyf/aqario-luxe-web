@@ -1,90 +1,55 @@
-<section class="hero">
+<section class="hero-editorial">
+  <!-- 1. Centered Clean Headline & Subtitle ABOVE the image -->
+  <div class="hero-title-block" [@headline1]="animState">
+    <h1 class="hero-headline">
+      {{ 'HOME.HERO.HERO_HEADLINE' | translate }}
+    </h1>
+    <p class="hero-subtitle">
+      {{ 'HOME.HERO.HERO_SUBTEXT' | translate }}
+    </p>
+  </div>
 
-  <!-- Layer 1: Gradient Background -->
-  <div class="hero-bg"></div>
+  <!-- 2. Unified Architectural Showcase Card: Image + Attached Search Panel -->
+  <div class="hero-showcase-card" [@buttons]="animState">
+    <!-- Top: Crystal-clear Villa Photo with 2 Subtle Info Badges -->
+    <div class="hero-media-box">
+      <img
+        class="hero-media-img"
+        src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1600&q=85"
+        [alt]="'HOME.HERO.IMAGE_ALT' | translate"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+        (error)="onImageError($event)"
+      />
+    </div>
 
-  <!-- Layer 2: 3D Perspective Grid -->
-  <div class="hero-grid"></div>
-
-  <!-- Layer 3: Floating Orbs -->
-  <div class="hero-orb hero-orb-1"></div>
-  <div class="hero-orb hero-orb-2"></div>
-
-  <!-- ── FULL-SCREEN BACKGROUND: Luxury Architectural Image ── -->
-  <div class="hero-visual" [@heroImage]="animState" aria-hidden="true">
-    <div class="hero-visual-frame">
-      <!-- Primary: high-quality luxury villa photograph -->
-      <img class="hero-visual-img"
-        src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80"
-        [alt]="'HOME.HERO.IMAGE_ALT' | translate" loading="eager" fetchpriority="high" decoding="async" (error)="onImageError($event)" />
-      <!-- Gradient fade mask — blends image into the hero background -->
-      <div class="hero-visual-mask"></div>
+    <!-- Bottom: Attached Clean Direct Search Panel (No hidden drawers!) -->
+    <div class="hero-search-attached">
+      <app-search-bar (explore)="onExplore($event)"></app-search-bar>
     </div>
   </div>
-
-  <!-- ═══════════════════════════════════════════════════════════
-       HERO BODY — Content container (floats on top of background)
-  ════════════════════════════════════════════════════════════ -->
-  <div class="hero-body">
-
-    <!-- ── LEFT: Text Content ─────────────────────────────────── -->
-    <div class="hero-content">
-
-      <!-- Eyebrow: font-mono, 11px, letter-spacing 4px, gold -->
-      <div class="hero-eyebrow" [@eyebrow]="animState">
-        {{ 'HOME.HERO.EYEBROW' | translate }}
-      </div>
-
-      <!-- Headline -->
-      <h1 class="hero-headline" [@headline1]="animState">
-        {{ 'HOME.HERO.HERO_HEADLINE' | translate }}
-      </h1>
-
-      <!-- Sub-text -->
-      <p class="hero-sub" [@subText]="animState">
-        {{ 'HOME.HERO.HERO_SUBTEXT' | translate }}
-      </p>
-
-      <!-- CTA Buttons -->
-      <div class="hero-actions" [@buttons]="animState">
-        <button id="btn-explore-properties" class="btn-primary" data-cursor-hover (click)="scrollToProperties()">
-          {{ 'HOME.HERO.EXPLORE' | translate }}
-        </button>
-      </div>
-
-    </div><!-- /hero-content -->
-
-  </div><!-- /hero-body -->
-
-  <!-- Search Bar — positioned at hero bottom -->
-  <div class="hero-search-wrap" [@buttons]="animState">
-    <app-search-bar (explore)="onExplore($event)"></app-search-bar>
-  </div>
-
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════
-     MARKET TICKER STRIP
-     Infinitely scrolling property market data
+     LIVE EGYPT MARKET TICKER STRIP (Real MongoDB Aggregation Data)
      ════════════════════════════════════════════════════════════ -->
-<div class="ticker-wrap">
+<div class="ticker-wrap" dir="ltr" *ngIf="marqueeItems.length > 0">
   <div class="ticker-track">
     <div class="ticker-group">
-      <span class="ticker-item" *ngFor="let item of tickerItems">
-        <span class="ticker-label">{{ 'HOME.TICKER.' + item.key | translate }}</span>
-        <span class="ticker-change" [class.positive]="item.positive" [class.negative]="!item.positive">
-          {{ item.positive ? '↑' : '↓' }} {{ item.change }}%
-        </span>
-        <span class="ticker-sep">·</span>
+      <span class="ticker-item" *ngFor="let item of marqueeItems" dir="auto">
+        <span class="ticker-city">{{ getCityLabel(item) }}</span>
+        <span class="ticker-price">{{ getPriceLabel(item) }}</span>
+        <span class="ticker-sqm" *ngIf="item.avgPricePerSqm">· {{ formatSqmPrice(item.avgPricePerSqm) }}</span>
+        <span class="ticker-sep">|</span>
       </span>
     </div>
     <div class="ticker-group" aria-hidden="true">
-      <span class="ticker-item" *ngFor="let item of tickerItems">
-        <span class="ticker-label">{{ 'HOME.TICKER.' + item.key | translate }}</span>
-        <span class="ticker-change" [class.positive]="item.positive" [class.negative]="!item.positive">
-          {{ item.positive ? '↑' : '↓' }} {{ item.change }}%
-        </span>
-        <span class="ticker-sep">·</span>
+      <span class="ticker-item" *ngFor="let item of marqueeItems" dir="auto">
+        <span class="ticker-city">{{ getCityLabel(item) }}</span>
+        <span class="ticker-price">{{ getPriceLabel(item) }}</span>
+        <span class="ticker-sqm" *ngIf="item.avgPricePerSqm">· {{ formatSqmPrice(item.avgPricePerSqm) }}</span>
+        <span class="ticker-sep">|</span>
       </span>
     </div>
   </div>

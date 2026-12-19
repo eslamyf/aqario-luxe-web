@@ -1,138 +1,142 @@
-<div class="search-card" [formGroup]="searchForm">
+<div class="sb-panel" [formGroup]="searchForm" (click)="$event.stopPropagation()">
 
-  <!-- Filter Chips Row -->
-  <div class="chips-row">
-    <button *ngFor="let chip of chips" class="chip" [class.active]="activeChip === chip.value" type="button"
-      (click)="selectChip(chip.value)">{{ chip.labelKey | translate }}</button>
+  <!-- Clean Underline Property Type Tabs -->
+  <div class="sb-tabs" role="tablist">
+    <button
+      *ngFor="let tab of tabs"
+      type="button"
+      role="tab"
+      class="sb-tab"
+      [class.active]="activeTab === tab.value"
+      (click)="selectTab(tab.value)"
+    >
+      {{ currentLang === 'ar' ? tab.nameAr : tab.nameEn }}
+    </button>
   </div>
 
-  <!-- Search Fields Row -->
-  <div class="fields-row">
-
-    <!-- Search Query -->
-    <div class="field-group">
-      <label class="field-label">{{ 'SEARCH.LABEL_SEARCH' | translate }}</label>
-      <input class="field-input" type="text" [placeholder]="'SEARCH.PLACEHOLDER' | translate"
-        formControlName="searchQuery" />
+  <!-- Single Direct Horizontal Filter Row (No Hidden Drawers!) -->
+  <div class="sb-row">
+    <!-- 1. Keyword Search -->
+    <div class="sb-field sb-field-search">
+      <label class="sb-label">{{ currentLang === 'ar' ? 'ابحث عن عقارك' : 'Search' }}</label>
+      <input
+        type="text"
+        class="sb-input"
+        formControlName="searchQuery"
+        [placeholder]="currentLang === 'ar' ? 'ابحث عن نوع أو مواصفات' : 'Type or keyword'"
+        (keyup.enter)="onExplore()"
+      />
     </div>
 
-    <div class="field-divider"></div>
-
-    <!-- Property Type -->
-    <div class="field-group custom-select-group" (click)="$event.stopPropagation()">
-      <label class="field-label">{{ 'SEARCH.LABEL_PROP_TYPE' | translate }}</label>
-      <button type="button" class="custom-select-trigger" (click)="toggleDropdown('propertyType', $event)">
+    <!-- 2. Property Type (hidden on mobile because top tabs already select it!) -->
+    <div class="sb-field sb-dropdown-wrap sb-hide-mobile" (click)="$event.stopPropagation()">
+      <label class="sb-label">{{ currentLang === 'ar' ? 'نوع العقار' : 'Property Type' }}</label>
+      <button
+        type="button"
+        class="sb-trigger"
+        [class.open]="openDropdown === 'propertyType'"
+        (click)="toggleDropdown('propertyType', $event)"
+      >
         <span>{{ getSelectedDisplay('propertyType') }}</span>
-        <i class="fa-solid fa-chevron-down chevron-icon" [class.rotated]="openDropdown === 'propertyType'"></i>
+        <i class="fa-solid fa-chevron-down sb-caret" [class.rotated]="openDropdown === 'propertyType'"></i>
       </button>
-
-      <div class="custom-dropdown-menu" *ngIf="openDropdown === 'propertyType'">
-        <div class="dropdown-header">
-          <span>{{ 'SEARCH.SELECT_PROP_TYPE' | translate }}</span>
-        </div>
-        <div class="dropdown-list">
-          <div *ngFor="let t of propertyTypes" class="dropdown-item"
-            [class.selected]="searchForm.value.propertyType === t.value"
-            (click)="selectOption('propertyType', t.value, $event)">
-            <div class="item-name-wrapper">
-              <span class="item-name-primary">{{ currentLang === 'ar' ? t.nameAr : t.nameEn }}</span>
-              <span class="item-name-secondary">({{ currentLang === 'ar' ? t.nameEn : t.nameAr }})</span>
-            </div>
-            <i class="fa-solid fa-check check-icon" *ngIf="searchForm.value.propertyType === t.value"></i>
-          </div>
+      <div class="sb-menu" *ngIf="openDropdown === 'propertyType'">
+        <div
+          *ngFor="let t of propertyTypes"
+          class="sb-menu-item"
+          [class.selected]="searchForm.value.propertyType === t.value"
+          (click)="selectOption('propertyType', t.value, $event)"
+        >
+          <span>{{ currentLang === 'ar' ? t.nameAr : t.nameEn }}</span>
+          <i class="fa-solid fa-check sb-check" *ngIf="searchForm.value.propertyType === t.value"></i>
         </div>
       </div>
     </div>
 
-    <div class="field-divider"></div>
-
-    <!-- Location / Region -->
-    <div class="field-group custom-select-group" (click)="$event.stopPropagation()">
-      <label class="field-label">{{ 'SEARCH.LABEL_LOCATION' | translate }}</label>
-      <button type="button" class="custom-select-trigger" (click)="toggleDropdown('location', $event)">
+    <!-- 3. Governorate (All 27 Egypt Governorates individually) -->
+    <div class="sb-field sb-dropdown-wrap" (click)="$event.stopPropagation()">
+      <label class="sb-label">{{ currentLang === 'ar' ? 'المنطقة' : 'Governorate' }}</label>
+      <button
+        type="button"
+        class="sb-trigger"
+        [class.open]="openDropdown === 'location'"
+        (click)="toggleDropdown('location', $event)"
+      >
         <span>{{ getSelectedDisplay('location') }}</span>
-        <i class="fa-solid fa-chevron-down chevron-icon" [class.rotated]="openDropdown === 'location'"></i>
+        <i class="fa-solid fa-chevron-down sb-caret" [class.rotated]="openDropdown === 'location'"></i>
       </button>
-
-      <div class="custom-dropdown-menu" *ngIf="openDropdown === 'location'">
-        <div class="dropdown-header">
-          <span>{{ 'SEARCH.SELECT_LOCATION' | translate }}</span>
-        </div>
-        <div class="dropdown-list">
-          <div *ngFor="let loc of locations" class="dropdown-item"
-            [class.selected]="searchForm.value.location === loc.value"
-            (click)="selectOption('location', loc.value, $event)">
-            <div class="item-name-wrapper">
-              <span class="item-name-primary">{{ currentLang === 'ar' ? loc.nameAr : loc.nameEn }}</span>
-              <span class="item-name-secondary" *ngIf="loc.value">({{ currentLang === 'ar' ? loc.nameEn : loc.nameAr
-                }})</span>
-            </div>
-            <i class="fa-solid fa-check check-icon" *ngIf="searchForm.value.location === loc.value"></i>
-          </div>
+      <div class="sb-menu" *ngIf="openDropdown === 'location'">
+        <div
+          *ngFor="let loc of locations"
+          class="sb-menu-item"
+          [class.selected]="searchForm.value.location === loc.value"
+          (click)="selectOption('location', loc.value, $event)"
+        >
+          <span>{{ currentLang === 'ar' ? loc.nameAr : loc.nameEn }}</span>
+          <i class="fa-solid fa-check sb-check" *ngIf="searchForm.value.location === loc.value"></i>
         </div>
       </div>
     </div>
 
-    <div class="field-divider"></div>
-
-    <!-- Listing Type -->
-    <div class="field-group custom-select-group" (click)="$event.stopPropagation()">
-      <label class="field-label">{{ 'SEARCH.LABEL_LIST_TYPE' | translate }}</label>
-      <button type="button" class="custom-select-trigger" (click)="toggleDropdown('listingType', $event)">
+    <!-- 4. Sale / Rent / All -->
+    <div class="sb-field sb-dropdown-wrap" (click)="$event.stopPropagation()">
+      <label class="sb-label">{{ currentLang === 'ar' ? 'للبيع / للإيجار' : 'Buy / Rent' }}</label>
+      <button
+        type="button"
+        class="sb-trigger"
+        [class.open]="openDropdown === 'listingType'"
+        (click)="toggleDropdown('listingType', $event)"
+      >
         <span>{{ getSelectedDisplay('listingType') }}</span>
-        <i class="fa-solid fa-chevron-down chevron-icon" [class.rotated]="openDropdown === 'listingType'"></i>
+        <i class="fa-solid fa-chevron-down sb-caret" [class.rotated]="openDropdown === 'listingType'"></i>
       </button>
-
-      <div class="custom-dropdown-menu" *ngIf="openDropdown === 'listingType'">
-        <div class="dropdown-header">
-          <span>{{ 'SEARCH.SELECT_LIST_TYPE' | translate }}</span>
-        </div>
-        <div class="dropdown-list">
-          <div *ngFor="let lt of listingTypes" class="dropdown-item"
-            [class.selected]="searchForm.value.listingType === lt.value"
-            (click)="selectOption('listingType', lt.value, $event)">
-            <div class="item-name-wrapper">
-              <span class="item-name-primary">{{ currentLang === 'ar' ? lt.nameAr : lt.nameEn }}</span>
-              <span class="item-name-secondary">({{ currentLang === 'ar' ? lt.nameEn : lt.nameAr }})</span>
-            </div>
-            <i class="fa-solid fa-check check-icon" *ngIf="searchForm.value.listingType === lt.value"></i>
-          </div>
+      <div class="sb-menu" *ngIf="openDropdown === 'listingType'">
+        <div
+          *ngFor="let lt of listingTypes"
+          class="sb-menu-item"
+          [class.selected]="searchForm.value.listingType === lt.value"
+          (click)="selectOption('listingType', lt.value, $event)"
+        >
+          <span>{{ currentLang === 'ar' ? lt.nameAr : lt.nameEn }}</span>
+          <i class="fa-solid fa-check sb-check" *ngIf="searchForm.value.listingType === lt.value"></i>
         </div>
       </div>
     </div>
 
-    <div class="field-divider"></div>
-
-    <!-- Max Budget -->
-    <div class="field-group custom-select-group" (click)="$event.stopPropagation()">
-      <label class="field-label">{{ 'SEARCH.LABEL_BUDGET' | translate }}</label>
-      <button type="button" class="custom-select-trigger" (click)="toggleDropdown('budget', $event)">
+    <!-- 5. Price Range (hidden on mobile home to avoid excessive scroll — full filters on /properties) -->
+    <div class="sb-field sb-dropdown-wrap sb-hide-mobile" (click)="$event.stopPropagation()">
+      <label class="sb-label">
+        {{ searchForm.value.listingType === 'For Rent' ? (currentLang === 'ar' ? 'الإيجار الشهري' : 'Monthly Rent') : (currentLang === 'ar' ? 'نطاق السعر' : 'Price Range') }}
+      </label>
+      <button
+        type="button"
+        class="sb-trigger"
+        [class.open]="openDropdown === 'budget'"
+        (click)="toggleDropdown('budget', $event)"
+      >
         <span>{{ getSelectedDisplay('budget') }}</span>
-        <i class="fa-solid fa-chevron-down chevron-icon" [class.rotated]="openDropdown === 'budget'"></i>
+        <i class="fa-solid fa-chevron-down sb-caret" [class.rotated]="openDropdown === 'budget'"></i>
       </button>
-
-      <div class="custom-dropdown-menu" *ngIf="openDropdown === 'budget'">
-        <div class="dropdown-header">
-          <span>{{ 'SEARCH.SELECT_BUDGET' | translate }}</span>
-        </div>
-        <div class="dropdown-list">
-          <div *ngFor="let b of budgets" class="dropdown-item" [class.selected]="searchForm.value.budget === b.value"
-            (click)="selectOption('budget', b.value, $event)">
-            <div class="item-name-wrapper">
-              <span class="item-name-primary">{{ currentLang === 'ar' ? b.nameAr : b.nameEn }}</span>
-            </div>
-            <i class="fa-solid fa-check check-icon" *ngIf="searchForm.value.budget === b.value"></i>
-          </div>
+      <div class="sb-menu" *ngIf="openDropdown === 'budget'">
+        <div
+          *ngFor="let b of budgets"
+          class="sb-menu-item"
+          [class.selected]="searchForm.value.budget === b.value"
+          (click)="selectOption('budget', b.value, $event)"
+        >
+          <span>{{ currentLang === 'ar' ? b.nameAr : b.nameEn }}</span>
+          <i class="fa-solid fa-check sb-check" *ngIf="searchForm.value.budget === b.value"></i>
         </div>
       </div>
     </div>
 
-    <!-- Search Button -->
-    <button class="btn-search" type="button" (click)="onExplore()">
-      <span>{{ 'SEARCH.BTN_EXPLORE' | translate }}</span>
-      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-    </button>
-
+    <!-- 6. Gold Search Button -->
+    <div class="sb-action">
+      <button type="button" class="sb-submit-btn" (click)="onExplore()">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <span>{{ currentLang === 'ar' ? 'بحث' : 'Search' }}</span>
+      </button>
+    </div>
   </div>
 
 </div>

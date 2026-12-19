@@ -1,4 +1,4 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, HostListener, Output, EventEmitter, inject } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -22,31 +22,22 @@ export class SearchBarComponent {
   private router = inject(Router);
   private translateService = inject(TranslateService);
 
+  @Output() explore = new EventEmitter<SearchPayload>();
+
   get currentLang(): string {
     return this.translateService.currentLang || 'ar';
   }
 
-  activeChip: string | null = null;
+  activeTab: string = 'All Types';
   openDropdown: 'propertyType' | 'location' | 'listingType' | 'budget' | null = null;
-
-  @HostListener('document:click')
-  onDocumentClick(): void {
-    this.openDropdown = null;
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.openDropdown = null;
-  }
-
-  chips = [
-    { value: 'Villas', labelKey: 'REAL_ESTATE.VILLAS_CHIP' },
-    { value: 'Apartments', labelKey: 'REAL_ESTATE.APARTMENTS_CHIP' },
-    { value: 'Studios', labelKey: 'REAL_ESTATE.STUDIOS_CHIP' },
-    { value: 'Commercial', labelKey: 'REAL_ESTATE.ESTATES_CHIP' }
-  ];
-
   searchForm: FormGroup;
+
+  tabs = [
+    { value: 'All Types', nameAr: 'الكل', nameEn: 'All' },
+    { value: 'Villa', nameAr: 'فلل', nameEn: 'Villas' },
+    { value: 'Apartment', nameAr: 'شقق', nameEn: 'Apartments' },
+    { value: 'Studio', nameAr: 'ستوديو / طلاب', nameEn: 'Studio' },
+  ];
 
   propertyTypes = [
     { value: 'All Types', nameAr: 'جميع الأنواع', nameEn: 'All Types' },
@@ -54,30 +45,44 @@ export class SearchBarComponent {
     { value: 'Villa', nameAr: 'فيلا', nameEn: 'Villa' },
     { value: 'Studio', nameAr: 'ستوديو / سكن طلاب', nameEn: 'Studio' },
     { value: 'Commercial', nameAr: 'تجاري / إداري', nameEn: 'Commercial' },
-    { value: 'Land', nameAr: 'أرض', nameEn: 'Land' }
+    { value: 'Land', nameAr: 'أرض', nameEn: 'Land' },
   ];
 
   locations = [
-    { value: '', nameAr: 'جميع محافظات مصر', nameEn: 'All Egypt' },
-    { value: 'Mansoura', nameAr: 'المنصورة والمنصورة الجديدة', nameEn: 'Mansoura & New Mansoura' },
-    { value: 'Tanta', nameAr: 'طنطا (الغربية)', nameEn: 'Tanta (Gharbia)' },
-    { value: 'Assiut', nameAr: 'أسيوط وأسيوط الجديدة', nameEn: 'Assiut & New Assiut' },
-    { value: 'Minya', nameAr: 'المنيا والمنيا الجديدة', nameEn: 'Minya & New Minya' },
-    { value: 'Alexandria', nameAr: 'الإسكندرية', nameEn: 'Alexandria' },
+    { value: '', nameAr: 'جميع المحافظات', nameEn: 'All Governorates' },
     { value: 'Cairo', nameAr: 'القاهرة', nameEn: 'Cairo' },
-    { value: 'Giza', nameAr: 'الجيزة وأكتوبر وزايد', nameEn: 'Giza, 6th Oct & Zayed' },
-    { value: 'Zagazig', nameAr: 'الزقازيق والعاشر', nameEn: 'Zagazig & 10th of Ramadan' },
-    { value: 'Damietta', nameAr: 'دمياط ودمياط الجديدة', nameEn: 'Damietta & New Damietta' },
-    { value: 'Sohag', nameAr: 'سوهاج وسوهاج الجديدة', nameEn: 'Sohag & New Sohag' },
-    { value: 'Qena', nameAr: 'قنا وقنا الجديدة', nameEn: 'Qena & New Qena' },
+    { value: 'Giza', nameAr: 'الجيزة', nameEn: 'Giza' },
+    { value: 'Alexandria', nameAr: 'الإسكندرية', nameEn: 'Alexandria' },
+    { value: 'Qalyubia', nameAr: 'القليوبية', nameEn: 'Qalyubia' },
+    { value: 'Dakahlia', nameAr: 'الدقهلية', nameEn: 'Dakahlia' },
+    { value: 'Gharbia', nameAr: 'الغربية', nameEn: 'Gharbia' },
+    { value: 'Sharqia', nameAr: 'الشرقية', nameEn: 'Sharqia' },
+    { value: 'Monufia', nameAr: 'المنوفية', nameEn: 'Monufia' },
+    { value: 'Beheira', nameAr: 'البحيرة', nameEn: 'Beheira' },
+    { value: 'Kafr El Sheikh', nameAr: 'كفر الشيخ', nameEn: 'Kafr El Sheikh' },
+    { value: 'Damietta', nameAr: 'دمياط', nameEn: 'Damietta' },
+    { value: 'Port Said', nameAr: 'بورسعيد', nameEn: 'Port Said' },
+    { value: 'Ismailia', nameAr: 'الإسماعيلية', nameEn: 'Ismailia' },
+    { value: 'Suez', nameAr: 'السويس', nameEn: 'Suez' },
+    { value: 'North Sinai', nameAr: 'شمال سيناء', nameEn: 'North Sinai' },
+    { value: 'South Sinai', nameAr: 'جنوب سيناء', nameEn: 'South Sinai' },
+    { value: 'Fayoum', nameAr: 'الفيوم', nameEn: 'Fayoum' },
+    { value: 'Beni Suef', nameAr: 'بني سويف', nameEn: 'Beni Suef' },
+    { value: 'Minya', nameAr: 'المنيا', nameEn: 'Minya' },
+    { value: 'Assiut', nameAr: 'أسيوط', nameEn: 'Assiut' },
+    { value: 'Sohag', nameAr: 'سوهاج', nameEn: 'Sohag' },
+    { value: 'Qena', nameAr: 'قنا', nameEn: 'Qena' },
     { value: 'Luxor', nameAr: 'الأقصر', nameEn: 'Luxor' },
-    { value: 'Hurghada', nameAr: 'الغردقة والبحر الأحمر', nameEn: 'Hurghada & Red Sea' },
-    { value: 'Port Said', nameAr: 'بورسعيد والإسماعيلية', nameEn: 'Port Said & Ismailia' }
+    { value: 'Aswan', nameAr: 'أسوان', nameEn: 'Aswan' },
+    { value: 'Red Sea', nameAr: 'البحر الأحمر', nameEn: 'Red Sea' },
+    { value: 'Matrouh', nameAr: 'مطروح', nameEn: 'Matrouh' },
+    { value: 'New Valley', nameAr: 'الوادي الجديد', nameEn: 'New Valley' },
   ];
 
   listingTypes = [
+    { value: 'All', nameAr: 'الكل', nameEn: 'All' },
     { value: 'For Sale', nameAr: 'للبيع', nameEn: 'For Sale' },
-    { value: 'For Rent', nameAr: 'للإيجار', nameEn: 'For Rent' }
+    { value: 'For Rent', nameAr: 'للإيجار', nameEn: 'For Rent' },
   ];
 
   saleBudgets = [
@@ -86,16 +91,16 @@ export class SearchBarComponent {
     { value: '500K – 1.5M EGP', nameAr: '500 ألف – 1.5 مليون ج.م', nameEn: '500K – 1.5M EGP' },
     { value: '1.5M – 3M EGP', nameAr: '1.5 مليون – 3 مليون ج.م', nameEn: '1.5M – 3M EGP' },
     { value: '3M – 5M EGP', nameAr: '3 مليون – 5 مليون ج.م', nameEn: '3M – 5M EGP' },
-    { value: '5M+ EGP', nameAr: 'أكثر من 5 مليون ج.م', nameEn: '5M+ EGP' }
+    { value: '5M+ EGP', nameAr: 'أكثر من 5 مليون ج.م', nameEn: '5M+ EGP' },
   ];
 
   rentBudgets = [
-    { value: 'Any Budget', nameAr: 'أي سعر إيجار', nameEn: 'Any Rent Price' },
-    { value: 'Up to 5K EGP', nameAr: 'حتى 5,000 ج.م / شهرياً', nameEn: 'Up to 5,000 EGP/mo' },
-    { value: '5K – 10K EGP', nameAr: '5,000 – 10,000 ج.م / شهرياً', nameEn: '5,000 – 10,000 EGP/mo' },
-    { value: '10K – 20K EGP', nameAr: '10,000 – 20,000 ج.م / شهرياً', nameEn: '10,000 – 20,000 EGP/mo' },
-    { value: '20K – 40K EGP', nameAr: '20,000 – 40,000 ج.م / شهرياً', nameEn: '20,000 – 40,000 EGP/mo' },
-    { value: '40K+ EGP', nameAr: 'أكثر من 40,000 ج.م / شهرياً', nameEn: '40,000+ EGP/mo' }
+    { value: 'Any Budget', nameAr: 'أي سعر إيجار', nameEn: 'Any Rent' },
+    { value: 'Up to 5K EGP', nameAr: 'حتى 5,000 ج.م/شهر', nameEn: 'Up to 5K EGP/mo' },
+    { value: '5K – 10K EGP', nameAr: '5,000 – 10,000 ج.م/شهر', nameEn: '5K – 10K EGP/mo' },
+    { value: '10K – 20K EGP', nameAr: '10,000 – 20,000 ج.م/شهر', nameEn: '10K – 20K EGP/mo' },
+    { value: '20K – 40K EGP', nameAr: '20,000 – 40,000 ج.م/شهر', nameEn: '20K – 40K EGP/mo' },
+    { value: '40K+ EGP', nameAr: 'أكثر من 40,000 ج.م/شهر', nameEn: '40K+ EGP/mo' },
   ];
 
   get budgets() {
@@ -107,115 +112,84 @@ export class SearchBarComponent {
   constructor() {
     this.searchForm = this.fb.group({
       searchQuery: [''],
-      location: [''],
       propertyType: ['All Types'],
-      listingType: ['For Sale'],
+      location: [''],
+      listingType: ['All'],
       budget: ['Any Budget'],
     });
   }
 
-  toggleDropdown(dropdownName: 'propertyType' | 'location' | 'listingType' | 'budget', event?: Event): void {
-    if (event) {
-      event.stopPropagation();
-    }
-    this.openDropdown = this.openDropdown === dropdownName ? null : dropdownName;
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.openDropdown = null;
   }
 
-  selectOption(field: string, value: any, event?: Event): void {
-    if (event) {
-      event.stopPropagation();
-    }
-    this.searchForm.patchValue({ [field]: value });
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
     this.openDropdown = null;
+  }
 
+  selectTab(value: string): void {
+    this.activeTab = value;
+    this.searchForm.patchValue({ propertyType: value });
+    this.openDropdown = null;
+  }
+
+  toggleDropdown(name: 'propertyType' | 'location' | 'listingType' | 'budget', event: Event): void {
+    event.stopPropagation();
+    this.openDropdown = this.openDropdown === name ? null : name;
+  }
+
+  selectOption(field: string, value: string, event: Event): void {
+    event.stopPropagation();
+    this.searchForm.patchValue({ [field]: value });
+    if (field === 'propertyType') {
+      this.activeTab = this.tabs.some((t) => t.value === value) ? value : 'All Types';
+    }
     if (field === 'listingType') {
-      // Reset budget when switching between For Sale and For Rent so ranges match
       this.searchForm.patchValue({ budget: 'Any Budget' });
     }
-
-    if (field === 'propertyType') {
-      // Sync chip state
-      const reverseMap: Record<string, string> = {
-        Villa: 'Villas',
-        Apartment: 'Apartments',
-        Studio: 'Studios',
-        Commercial: 'Commercial',
-      };
-      this.activeChip = reverseMap[value] || null;
-    }
-  }
-
-  closeDropdowns(): void {
     this.openDropdown = null;
   }
 
   getSelectedDisplay(field: 'propertyType' | 'location' | 'listingType' | 'budget'): string {
     const val = this.searchForm.value[field];
     const isAr = this.currentLang === 'ar';
-    switch (field) {
-      case 'propertyType': {
-        const item = this.propertyTypes.find(t => t.value === val);
-        return item ? (isAr ? item.nameAr : item.nameEn) : (isAr ? 'جميع الأنواع' : 'All Types');
-      }
-      case 'location': {
-        const item = this.locations.find(l => l.value === val);
-        return item ? (isAr ? item.nameAr : item.nameEn) : (isAr ? 'جميع المناطق' : 'All Locations');
-      }
-      case 'listingType': {
-        const item = this.listingTypes.find(lt => lt.value === val);
-        return item ? (isAr ? item.nameAr : item.nameEn) : (isAr ? 'للبيع' : 'For Sale');
-      }
-      case 'budget': {
-        const item = this.budgets.find(b => b.value === val);
-        return item ? (isAr ? item.nameAr : item.nameEn) : (isAr ? 'أي سعر' : 'Any Price');
-      }
-      default:
-        return '';
-    }
-  }
-
-  selectChip(chipValue: string): void {
-    this.activeChip = this.activeChip === chipValue ? null : chipValue;
-    // Sync chip with form
-    if (this.activeChip) {
-      const typeMap: Record<string, string> = {
-        Villas: 'Villa',
-        Apartments: 'Apartment',
-        Studios: 'Studio',
-        Commercial: 'Commercial',
-      };
-      this.searchForm.patchValue({ propertyType: typeMap[this.activeChip] });
-    } else {
-      this.searchForm.patchValue({ propertyType: 'All Types' });
-    }
+    const listMap = {
+      propertyType: this.propertyTypes,
+      location: this.locations,
+      listingType: this.listingTypes,
+      budget: this.budgets,
+    };
+    const found = listMap[field].find((i) => i.value === val);
+    return found ? (isAr ? found.nameAr : found.nameEn) : '';
   }
 
   onExplore(): void {
     const { searchQuery, location, propertyType, listingType, budget } = this.searchForm.value;
-    const input = (searchQuery || '').trim();
-
     const payload: SearchPayload = {
-      search: input || undefined,
+      search: (searchQuery || '').trim() || undefined,
       city: location || undefined,
       type: propertyType === 'All Types' ? undefined : propertyType.toLowerCase(),
-      listingType: listingType === 'For Sale' ? 'for-sale' : 'for-rent',
-      ...this.budgetToRange(budget)
+      listingType:
+        listingType === 'For Sale'
+          ? 'for-sale'
+          : listingType === 'For Rent'
+          ? 'for-rent'
+          : undefined,
+      ...this.budgetToRange(budget),
     };
 
-    // Clean query params
     const queryParams = Object.fromEntries(
       Object.entries(payload).filter(([_, v]) => v != null && v !== '')
     );
 
-    this.router.navigate(['/properties'], {
-      queryParams,
-      queryParamsHandling: 'merge'
-    });
+    this.openDropdown = null;
+    this.router.navigate(['/properties'], { queryParams });
   }
 
   private budgetToRange(budget: string): { minPrice?: number; maxPrice?: number } {
     switch (budget) {
-      // Rent ranges (EGP / month)
       case 'Up to 5K EGP':
         return { maxPrice: 5000 };
       case '5K – 10K EGP':
@@ -226,19 +200,15 @@ export class SearchBarComponent {
         return { minPrice: 20000, maxPrice: 40000 };
       case '40K+ EGP':
         return { minPrice: 40000 };
-      // Sale ranges (EGP)
       case 'Up to 500K EGP':
-      case 'Up to $500K':
         return { maxPrice: 500000 };
       case '500K – 1.5M EGP':
         return { minPrice: 500000, maxPrice: 1500000 };
       case '1.5M – 3M EGP':
-      case '$1M – $3M':
         return { minPrice: 1500000, maxPrice: 3000000 };
       case '3M – 5M EGP':
         return { minPrice: 3000000, maxPrice: 5000000 };
       case '5M+ EGP':
-      case '$10M+':
         return { minPrice: 5000000 };
       default:
         return {};
