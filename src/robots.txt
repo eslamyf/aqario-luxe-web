@@ -6,4 +6,4 @@ Disallow: /dashboard/
 Disallow: /checkout/
 Disallow: /account/
 
-Sitemap: https://aqario.app/sitemap.xml
+Sitemap: https://aqario-luxe.vercel.app/sitemap.xml

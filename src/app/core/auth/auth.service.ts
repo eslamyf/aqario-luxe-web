@@ -185,7 +185,13 @@ export class AuthService {
   }
 
   verifyAccount(email: string, otp: string): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/verify-otp`, { email, otp }, { withCredentials: true });
+    return this.http.post<any>(`${this.apiUrl}/verify-otp`, { email, otp }, { withCredentials: true }).pipe(
+      tap((res) => {
+        if (res.status === 'success' && res.token && res.data?.user) {
+          this.handleAuthSuccess(res.token, res.data.user);
+        }
+      })
+    );
   }
 
   forgotPassword(email: string): Observable<any> {

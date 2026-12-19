@@ -56,12 +56,12 @@ export class UserPropertiesComponent implements OnInit, OnDestroy {
   buildForm(): void {
     this.form = this.fb.group({
       title: this.fb.group({
-        en: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(100)]],
-        ar: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(100)]]
+        en: ['', [Validators.minLength(10), Validators.maxLength(100)]],
+        ar: ['', [Validators.minLength(10), Validators.maxLength(100)]]
       }),
       description: this.fb.group({
-        en: ['', [Validators.required, Validators.minLength(20)]],
-        ar: ['', [Validators.required, Validators.minLength(20)]]
+        en: ['', [Validators.minLength(20)]],
+        ar: ['', [Validators.minLength(20)]]
       }),
       price:       [null, [Validators.required, Validators.min(1)]],
       area:        [null],
@@ -69,12 +69,12 @@ export class UserPropertiesComponent implements OnInit, OnDestroy {
       bedrooms:    [null],
       bathrooms:   [null],
       city: this.fb.group({
-        en: ['', Validators.required],
-        ar: ['', Validators.required]
+        en: [''],
+        ar: ['']
       }),
       district: this.fb.group({
-        en: ['', Validators.required],
-        ar: ['', Validators.required]
+        en: [''],
+        ar: ['']
       }),
       address:     [''],
       type:        ['apartment', Validators.required],
@@ -170,9 +170,65 @@ export class UserPropertiesComponent implements OnInit, OnDestroy {
       });
   }
 
+  deleteProperty(propertyId: string): void {
+    if (!propertyId) return;
+    this.userService.deleteProperty(propertyId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.properties = this.properties.filter(p => p._id !== propertyId);
+          this.notif.show(this.translate.instant('DASHBOARD.FORM.NOTIF.DELETE_SUCCESS') || 'Property deleted', 'success');
+        },
+        error: () => {
+          this.notif.show('Failed to delete property', 'error');
+        }
+      });
+  }
+
+  onStatusChange(property: any, event: Event): void {
+    const newStatus = (event.target as HTMLSelectElement)?.value as 'available' | 'reserved' | 'sold';
+    if (!property?._id || !newStatus) return;
+    this.userService.updatePropertyStatus(property._id, newStatus)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          property.status = newStatus;
+          this.notif.show(
+            this.translate.currentLang === 'ar' ? 'تم تحديث حالة العقار' : 'Property status updated',
+            'success'
+          );
+        },
+        error: () => this.notif.show('Failed to update status', 'error')
+      });
+  }
+
+  confirmAvailability(property: any): void {
+    if (!property?._id) return;
+    this.userService.confirmPropertyAvailability(property._id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          property.lastConfirmedAt = res?.lastConfirmedAt || new Date().toISOString();
+          this.notif.show(
+            this.translate.currentLang === 'ar'
+              ? 'تم تأكيد توفر العقار لمدة 14 يوماً'
+              : 'Availability confirmed for 14 days',
+            'success'
+          );
+        },
+        error: () => this.notif.show('Failed to confirm availability', 'error')
+      });
+  }
+
   submitProperty(): void {
     if (this.isSubmitting) return; // Guard: prevent programmatic double-submit bypassing button disabled state
-    if (this.form.invalid) {
+    const v = this.form.value;
+    const hasTitle = (v.title?.ar?.trim()?.length >= 10) || (v.title?.en?.trim()?.length >= 10);
+    const hasDesc  = (v.description?.ar?.trim()?.length >= 20) || (v.description?.en?.trim()?.length >= 20);
+    const hasCity  = Boolean(v.city?.ar?.trim() || v.city?.en?.trim());
+    const hasDist  = Boolean(v.district?.ar?.trim() || v.district?.en?.trim());
+
+    if (this.form.invalid || !hasTitle || !hasDesc || !hasCity || !hasDist) {
       this.form.markAllAsTouched();
       this.notif.show(this.translate.instant('DASHBOARD.FORM.NOTIF.REQUIRED_FIELDS_ERROR'), 'error');
       return;
@@ -180,23 +236,31 @@ export class UserPropertiesComponent implements OnInit, OnDestroy {
 
     this.isSubmitting = true;
     const fd = new FormData();
-    const v = this.form.value;
 
-    // ── Required fields ──
-    fd.append('title[en]', v.title.en);
-    fd.append('title[ar]', v.title.ar);
-    fd.append('description[en]', v.description.en);
-    fd.append('description[ar]', v.description.ar);
+    const titleAr = v.title?.ar?.trim() || v.title?.en?.trim();
+    const titleEn = v.title?.en?.trim() || v.title?.ar?.trim();
+    const descAr  = v.description?.ar?.trim() || v.description?.en?.trim();
+    const descEn  = v.description?.en?.trim() || v.description?.ar?.trim();
+    const cityAr  = v.city?.ar?.trim() || v.city?.en?.trim();
+    const cityEn  = v.city?.en?.trim() || v.city?.ar?.trim();
+    const distAr  = v.district?.ar?.trim() || v.district?.en?.trim();
+    const distEn  = v.district?.en?.trim() || v.district?.ar?.trim();
+
+    // ── Required fields (bilingual auto-fallback) ──
+    fd.append('title[en]', titleEn);
+    fd.append('title[ar]', titleAr);
+    fd.append('description[en]', descEn);
+    fd.append('description[ar]', descAr);
     fd.append('price', String(v.price));
     fd.append('type', v.type);
     fd.append('listingType', v.listingType);
     fd.append('currency', 'EGP');
 
     // ── Location (nested object → bracket notation) ──
-    fd.append('location[city][en]', v.city.en);
-    fd.append('location[city][ar]', v.city.ar);
-    fd.append('location[district][en]', v.district.en);
-    fd.append('location[district][ar]', v.district.ar);
+    fd.append('location[city][en]', cityEn);
+    fd.append('location[city][ar]', cityAr);
+    fd.append('location[district][en]', distEn);
+    fd.append('location[district][ar]', distAr);
     if (v.address) fd.append('location[street]', v.address);
 
     // ── Optional numeric fields ──
@@ -213,7 +277,7 @@ export class UserPropertiesComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => {
           this.notif.show(this.translate.instant('DASHBOARD.FORM.NOTIF.SUBMIT_SUCCESS'), 'success');
-          this.lastCreatedProperty = res.data;
+          this.lastCreatedProperty = res?.property || res;
           this.isSubmitting = false;
           this.currentView = 'success';
           this.load();

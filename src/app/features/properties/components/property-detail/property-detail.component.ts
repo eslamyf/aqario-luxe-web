@@ -40,7 +40,7 @@ export class PropertyDetailComponent implements OnInit, OnDestroy {
   private notificationService = inject(NotificationService);
   private bookingsService     = inject(BookingsService);
   private loadingService      = inject(LoadingService);
-  private translateService    = inject(TranslateService);
+  public translateService     = inject(TranslateService);
 
   property: Property | null = null;
   reviews$:    Observable<any[]>              = of([]);
@@ -210,8 +210,10 @@ export class PropertyDetailComponent implements OnInit, OnDestroy {
     return days > 0 ? days : 0;
   }
 
-  getBookingTotal(pricePerNight: number): number {
-    return this.nights * pricePerNight;
+  getBookingTotal(pricePerMonth: number): number {
+    if (this.nights <= 0) return pricePerMonth;
+    const months = Math.max(1, Math.round(this.nights / 30));
+    return months * pricePerMonth;
   }
 
   setActiveImage(index: number): void {
@@ -454,5 +456,32 @@ export class PropertyDetailComponent implements OnInit, OnDestroy {
     const sequenceNumber = 1000 + Math.abs(numericHash);
 
     return `AQR-${sequenceNumber}`;
+  }
+
+  // ── Cash vs. Installment Calculator (for Sale properties) ─────────────────
+  downPaymentPct = 20;
+  installmentYears = 5;
+
+  onDownPaymentChange(event: Event): void {
+    const val = Number((event.target as HTMLInputElement)?.value);
+    if (!Number.isNaN(val)) this.downPaymentPct = val;
+  }
+
+  onInstallmentYearsChange(event: Event): void {
+    const val = Number((event.target as HTMLInputElement)?.value);
+    if (!Number.isNaN(val)) this.installmentYears = val;
+  }
+
+  getDownPaymentAmount(price: number): number {
+    return Math.round(((price || 0) * this.downPaymentPct) / 100);
+  }
+
+  getRemainingAmount(price: number): number {
+    return Math.max(0, (price || 0) - this.getDownPaymentAmount(price));
+  }
+
+  getMonthlyInstallment(price: number): number {
+    const months = Math.max(1, this.installmentYears * 12);
+    return Math.round(this.getRemainingAmount(price) / months);
   }
 }

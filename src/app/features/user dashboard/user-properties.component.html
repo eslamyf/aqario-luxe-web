@@ -39,7 +39,7 @@
         <h3>{{ 'DASHBOARD.PROMO.BOOST_TITLE' | translate }}</h3>
         <p>{{ 'DASHBOARD.PROMO.BOOST_DESC' | translate }}</p>
         <div class="promo-price">$24.99 <small>{{ 'DASHBOARD.PROMO.MONTH' | translate }}</small></div>
-        <button class="promo-btn" (click)="onPromote('boosted', 'paymob')">{{ 'DASHBOARD.PROMO.BOOST_NOW' | translate }}</button>
+        <button class="promo-btn" (click)="onPromote('boost', 'paymob')">{{ 'DASHBOARD.PROMO.BOOST_NOW' | translate }}</button>
       </div>
 
       <!-- Badge -->
@@ -49,7 +49,7 @@
         <h3>{{ 'DASHBOARD.PROMO.BADGE_TITLE' | translate }}</h3>
         <p>{{ 'DASHBOARD.PROMO.BADGE_DESC' | translate }}</p>
         <div class="promo-price">$14.99 <small>{{ 'DASHBOARD.PROMO.MONTH' | translate }}</small></div>
-        <button class="promo-btn" (click)="onPromote('premium-badge', 'paymob')">{{ 'DASHBOARD.PROMO.GET_BADGE' | translate }}</button>
+        <button class="promo-btn" (click)="onPromote('badge', 'paymob')">{{ 'DASHBOARD.PROMO.GET_BADGE' | translate }}</button>
       </div>
     </div>
 
@@ -243,8 +243,17 @@
             <td>{{ p.price | currency:'EGP':'symbol':'1.0-0' }}</td>
             <td>
               <div class="action-group">
+                <select class="action-btn outline" [value]="p.status || 'available'" (change)="onStatusChange(p, $event)"
+                  style="padding: 4px 8px; cursor: pointer;">
+                  <option value="available">متاح</option>
+                  <option value="reserved">محجوز</option>
+                  <option value="sold">مباع</option>
+                </select>
+                <button class="action-btn outline" (click)="confirmAvailability(p)" title="تأكيد التوفر 14 يوم">
+                  تأكيد التوفر
+                </button>
                 <button class="action-btn view" (click)="lastCreatedProperty = p; currentView = 'success'">{{ 'DASHBOARD.PROMO.PROMOTE_NOW' | translate }}</button>
-                <button class="action-btn danger">{{ 'DASHBOARD.REMOVE_BTN' | translate }}</button>
+                <button class="action-btn danger" (click)="deleteProperty(p._id)">{{ 'DASHBOARD.REMOVE_BTN' | translate }}</button>
               </div>
             </td>
           </tr>

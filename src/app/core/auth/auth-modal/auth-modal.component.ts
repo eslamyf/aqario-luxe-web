@@ -3,6 +3,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractContro
 import { CommonModule } from '@angular/common';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../auth.service';
+import { BiometricAuthService } from '../biometric-auth.service';
 import { Router } from '@angular/router';
 import { ModalEscapeService } from '../../services/modal-escape.service';
 import { NotificationService } from '../../../shared/services/notification.service';
@@ -57,10 +58,11 @@ export class AuthModalComponent implements OnInit, OnDestroy {
   // Dependency Injection using modern Angular way
   private auth = inject(AuthService);
   private fb = inject(FormBuilder);
+  private biometricAuth = inject(BiometricAuthService);
   private router = inject(Router);
   private modalEscape = inject(ModalEscapeService); // ESC global bus
   private notificationSvc = inject(NotificationService); // §5.5
-  private translateService = inject(TranslateService);
+  public translateService = inject(TranslateService);
   private zone = inject(NgZone);
 
   // ─── State Variables ───
@@ -367,6 +369,10 @@ export class AuthModalComponent implements OnInit, OnDestroy {
     this.isFormSubmitted = false; // Reset errors when switching
     this.isLoading = false;
 
+    if (tab === 'verify-otp') {
+      setTimeout(() => this.focusFirstEmptyOtp(), 80);
+    }
+
     // Reset forms when switching to ensure a clean UI (Task 1)
     if (tab === 'login') {
       this.registerForm.reset();
@@ -424,6 +430,20 @@ export class AuthModalComponent implements OnInit, OnDestroy {
     this.auth.login(email, password).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
         this.isLoading = false;
+        if (res?.requiresOTP) {
+          this.zone.run(() => {
+            this.registeredEmail = res.email || email;
+            this.verifyOtpForm.reset();
+            this.switchTab('verify-otp');
+            this.notificationSvc.show(
+              res.message || (this.translateService.currentLang === 'ar'
+                ? 'تم إرسال رمز تحقق إلى بريد الأدمن الخاص بك.'
+                : 'A verification code has been sent to your admin email.'),
+              'info'
+            );
+          });
+          return;
+        }
         // Fix: Properly extract the user's name from the normalized backend response (Task 4)
         const userObj = res?.data?.user || res?.user;
         const userName = userObj?.name || 'there';
@@ -498,12 +518,83 @@ export class AuthModalComponent implements OnInit, OnDestroy {
     }
 
     this.auth.verifyAccount(this.registeredEmail, otp).pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
+      next: async (res: any) => {
+        const emailUsed = res?.email || this.registeredEmail;
+
+        // Admin Step 3: Biometric verification AFTER OTP (already registered)
+        if (res?.requiresBiometric && res?.data) {
+          this.notificationSvc.show(
+            this.translateService.currentLang === 'ar'
+              ? 'تم التحقق من الرمز. يرجى تأكيد البصمة / الوجه للدخول.'
+              : 'OTP verified. Please confirm Fingerprint / Face ID to sign in.',
+            'info'
+          );
+          try {
+            const bioRes: any = await this.biometricAuth.verifyBiometricStep(emailUsed, res.data);
+            this.zone.run(() => {
+              this.isLoading = false;
+              this.registeredEmail = '';
+              this.verifyOtpForm.reset();
+              const bioUser = bioRes?.data?.user;
+              this.notificationSvc.show(
+                this.translateService.instant('AUTH.NOTIF.WELCOME_BACK', { name: bioUser?.name || 'Admin' }),
+                'success'
+              );
+              this.close();
+              this.router.navigate(['/admin/overview']);
+            });
+          } catch (bioErr: any) {
+            this.zone.run(() => {
+              this.isLoading = false;
+              const msg = bioErr?.error?.message || bioErr?.message || 'Biometric verification failed.';
+              this.errorMsg = msg;
+              this.notificationSvc.show(msg, 'error');
+            });
+          }
+          return;
+        }
+
         this.isLoading = false;
-        this.notificationSvc.show(this.translateService.instant('AUTH.NOTIF.EMAIL_VERIFIED'), 'success');
-        const emailToPrepopulate = this.registeredEmail;
+        const userObj = res?.data?.user;
         this.registeredEmail = '';
         this.verifyOtpForm.reset();
+
+        if (res?.token && userObj) {
+          // First-time Admin biometric setup right after OTP verification
+          if (res?.needsBiometricSetup && userObj.role === 'admin' && this.biometricAuth.isSupported()) {
+            try {
+              await this.biometricAuth.registerBiometric('Admin Device');
+              this.notificationSvc.show(
+                this.translateService.currentLang === 'ar'
+                  ? 'تم تسجيل البصمة / الوجه لحساب الأدمن بنجاح!'
+                  : 'Admin biometric passkey registered successfully!',
+                'success'
+              );
+            } catch {
+              this.notificationSvc.show(
+                this.translateService.currentLang === 'ar'
+                  ? 'يمكنك تفعيل البصمة لاحقاً من جهاز يدعم البصمة أو الوجه.'
+                  : 'Biometric setup skipped; you can register it on a supported device.',
+                'info'
+              );
+            }
+          }
+
+          this.zone.run(() => {
+            this.notificationSvc.show(
+              this.translateService.instant('AUTH.NOTIF.WELCOME_BACK', { name: userObj.name || 'Admin' }),
+              'success'
+            );
+            this.close();
+            if (userObj.role === 'admin') {
+              this.router.navigate(['/admin/overview']);
+            }
+          });
+          return;
+        }
+
+        this.notificationSvc.show(this.translateService.instant('AUTH.NOTIF.EMAIL_VERIFIED'), 'success');
+        const emailToPrepopulate = emailUsed;
 
         // Reset and switch to login (Task 1)
         this.switchTab('login');
@@ -532,9 +623,56 @@ export class AuthModalComponent implements OnInit, OnDestroy {
   }
 
   // ─── OTP Helpers ──────────────────────────────────────────────────
+  private getFirstEmptyOtpIndex(): number {
+    for (let i = 0; i < 6; i++) {
+      const val = this.verifyOtpForm.get(`otp${i}`)?.value;
+      if (!val || String(val).trim() === '') return i;
+    }
+    return 5;
+  }
+
+  private focusFirstEmptyOtp(): void {
+    const idx = this.getFirstEmptyOtpIndex();
+    const el = document.getElementById(`otp-${idx}`) as HTMLInputElement | null;
+    if (el) el.focus();
+  }
+
+  onOtpFocus(index: number): void {
+    const firstEmpty = this.getFirstEmptyOtpIndex();
+    if (index > firstEmpty) {
+      const el = document.getElementById(`otp-${firstEmpty}`) as HTMLInputElement | null;
+      if (el) el.focus();
+    }
+  }
+
+  private normalizeOtpDigits(raw: string): string {
+    return (raw || '')
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/\D/g, '')
+      .slice(0, 6);
+  }
+
+  private fillOtpDigits(digits: string): void {
+    const patchObj: any = {};
+    digits.split('').forEach((char, i) => {
+      patchObj[`otp${i}`] = char;
+    });
+    this.verifyOtpForm.patchValue(patchObj);
+    const focusIndex = Math.min(digits.length, 5);
+    const nextInput = document.getElementById(`otp-${focusIndex}`) as HTMLInputElement;
+    if (nextInput) nextInput.focus();
+  }
+
   onOtpInput(event: any, index: number): void {
-    const value = event.target.value;
-    if (value.length >= 1 && index < 5) {
+    const digits = this.normalizeOtpDigits(event.target.value);
+    if (digits.length > 1) {
+      this.fillOtpDigits(digits);
+      return;
+    }
+    const single = digits.slice(0, 1);
+    event.target.value = single;
+    this.verifyOtpForm.get(`otp${index}`)?.setValue(single);
+    if (single.length === 1 && index < 5) {
       const nextInput = document.getElementById(`otp-${index + 1}`) as HTMLInputElement;
       if (nextInput) nextInput.focus();
     }
@@ -552,20 +690,59 @@ export class AuthModalComponent implements OnInit, OnDestroy {
 
   onOtpPaste(event: ClipboardEvent): void {
     event.preventDefault();
-    const pastedData = event.clipboardData?.getData('text/plain') || '';
-    const numbersOnly = pastedData.replace(/\D/g, '').slice(0, 6);
-
+    const pastedData = event.clipboardData?.getData('text') || event.clipboardData?.getData('text/plain') || '';
+    const numbersOnly = this.normalizeOtpDigits(pastedData);
     if (numbersOnly.length > 0) {
-      const chars = numbersOnly.split('');
-      const patchObj: any = {};
-      chars.forEach((char, i) => {
-        patchObj[`otp${i}`] = char;
-      });
-      this.verifyOtpForm.patchValue(patchObj);
+      this.fillOtpDigits(numbersOnly);
+    }
+  }
 
-      const focusIndex = Math.min(chars.length, 5);
-      const nextInput = document.getElementById(`otp-${focusIndex}`) as HTMLInputElement;
-      if (nextInput) nextInput.focus();
+  readonly isBiometricSupported = this.biometricAuth.isSupported();
+
+  async onBiometricSignIn(): Promise<void> {
+    const email = (this.loginForm.get('email')?.value || '').trim();
+    if (!email) {
+      this.errorMsg = this.translateService.currentLang === 'ar'
+        ? 'أدخل البريد الإلكتروني أولاً لتفعيل الدخول بالبصمة / الوجه.'
+        : 'Please enter your email first to sign in with biometrics.';
+      this.notificationSvc.show(this.errorMsg, 'info');
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMsg = '';
+    try {
+      const res: any = await this.biometricAuth.loginWithBiometric(email);
+      this.zone.run(() => {
+        this.isLoading = false;
+        if (res?.requiresOTP) {
+          this.registeredEmail = res.email || email;
+          this.verifyOtpForm.reset();
+          this.switchTab('verify-otp');
+          this.notificationSvc.show(res.message || 'OTP sent to your admin email.', 'info');
+          return;
+        }
+        const userObj = res?.data?.user;
+        this.notificationSvc.show(
+          this.translateService.instant('AUTH.NOTIF.WELCOME_BACK', { name: userObj?.name || 'there' }),
+          'success'
+        );
+        this.close();
+        if (userObj?.role === 'admin') {
+          this.router.navigate(['/admin/overview']);
+        } else if (userObj?.role === 'owner') {
+          this.router.navigate(['/dashboard/overview']);
+        } else {
+          this.router.navigate(['/']);
+        }
+      });
+    } catch (err: any) {
+      this.zone.run(() => {
+        this.isLoading = false;
+        const msg = err?.error?.message || err?.message || 'Biometric verification failed.';
+        this.errorMsg = msg;
+        this.notificationSvc.show(msg, 'error');
+      });
     }
   }
 
@@ -627,7 +804,7 @@ export class AuthModalComponent implements OnInit, OnDestroy {
     this.loadGoogleScript()
       .then(() => this.initGoogleAccounts())
       .then(() => this.renderGoogleButton())
-      .catch(() => {});
+      .catch(() => { });
   }
 
 }

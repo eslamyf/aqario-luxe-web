@@ -127,6 +127,15 @@
               <option value="5">{{ 'PROPERTIES.BATHROOMS_5' | translate }}</option>
             </select>
           </div>
+          <div class="filter-group">
+            <label>{{ currentLang === 'ar' ? 'الترتيب حسب' : 'Sort By' }}</label>
+            <select formControlName="sort" (change)="applyFilters()">
+              <option value="-promotionScore,-createdAt">{{ currentLang === 'ar' ? 'الأكثر تميزاً' : 'Featured First' }}</option>
+              <option value="-createdAt">{{ currentLang === 'ar' ? 'الأحدث أولاً' : 'Newest First' }}</option>
+              <option value="price">{{ currentLang === 'ar' ? 'الأقل سعراً' : 'Price: Low to High' }}</option>
+              <option value="-price">{{ currentLang === 'ar' ? 'الأعلى سعراً' : 'Price: High to Low' }}</option>
+            </select>
+          </div>
           <div class="filter-actions">
             <button type="button" class="btn-secondary" (click)="clearFilters()">{{ 'PROPERTIES.CLEAR_ALL' | translate
               }}</button>

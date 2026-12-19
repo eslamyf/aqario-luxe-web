@@ -99,6 +99,7 @@ export interface PropertyFilters {
   bathrooms?: number;
   page?: number;
   limit?: number;
+  sort?: string;
   /** Map to cursor pagination */
   cursor?: string;
 }

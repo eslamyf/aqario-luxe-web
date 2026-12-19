@@ -246,6 +246,27 @@ export class UserDashboardService {
     );
   }
 
+  deleteProperty(propertyId: string): Observable<any> {
+    return this.http.delete<ApiResponse<any>>(`${this.base}/properties/${propertyId}`).pipe(
+      map((res) => res.data),
+      catchError(this.handleError('Failed to delete property'))
+    );
+  }
+
+  updatePropertyStatus(propertyId: string, status: 'available' | 'reserved' | 'sold'): Observable<any> {
+    return this.http.patch<ApiResponse<any>>(`${this.base}/properties/${propertyId}/status`, { status }).pipe(
+      map((res) => res.data),
+      catchError(this.handleError('Failed to update property status'))
+    );
+  }
+
+  confirmPropertyAvailability(propertyId: string): Observable<any> {
+    return this.http.patch<ApiResponse<any>>(`${this.base}/properties/${propertyId}/confirm-availability`, {}).pipe(
+      map((res) => res.data),
+      catchError(this.handleError('Failed to confirm availability'))
+    );
+  }
+
   // ── Saved / Favourites (buyer) ── GET /dashboard/me/favorites ───────────
   getSavedProperties(): Observable<any[]> {
     return this.http.get<ApiResponse<any>>(`${this.base}/dashboard/me/favorites`).pipe(

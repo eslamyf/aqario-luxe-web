@@ -154,7 +154,7 @@ export class TokenRefreshInterceptor implements HttpInterceptor {
 
     const currentUrl = this.router.url;
     if (currentUrl.includes('/dashboard') || currentUrl.includes('/account') || currentUrl.includes('/admin')) {
-      void this.router.navigate(['/login']);
+      void this.router.navigate(['/']);
     }
     return throwError(() => err);
   }
@@ -168,7 +168,7 @@ export class TokenRefreshInterceptor implements HttpInterceptor {
 
     const currentUrl = this.router.url;
     if (currentUrl.includes('/dashboard') || currentUrl.includes('/account') || currentUrl.includes('/admin')) {
-      void this.router.navigate(['/login']);
+      void this.router.navigate(['/']);
     }
     return throwError(() => err);
   }

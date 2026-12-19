@@ -187,9 +187,11 @@
 
         <div class="auth-field">
           <label class="auth-label">{{ 'AUTH.OTP_6_DIGIT' | translate }}</label>
-          <div class="otp-container">
-            <input *ngFor="let index of otpInputs" type="text" [id]="'otp-' + index" class="auth-input otp-box"
-              [formControlName]="'otp' + index" maxlength="1" (input)="onOtpInput($event, index)"
+          <div class="otp-container" dir="ltr">
+            <input *ngFor="let index of otpInputs" type="text" inputmode="numeric" autocomplete="one-time-code"
+              [id]="'otp-' + index" class="auth-input otp-box" dir="ltr"
+              [formControlName]="'otp' + index" maxlength="6" (focus)="onOtpFocus(index)"
+              (input)="onOtpInput($event, index)"
               (keydown)="onOtpKeydown($event, index)" (paste)="onOtpPaste($event)" />
           </div>
         </div>

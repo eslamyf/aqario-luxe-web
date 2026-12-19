@@ -326,6 +326,40 @@
           </form>
         </div>
 
+        <!-- Cash vs. Installment Calculator (Sale Only) -->
+        <div class="action-card" *ngIf="property.status === 'for-sale'">
+          <h3 class="card-title">
+            <i class="fa-solid fa-calculator" style="margin-inline-end: 6px; color: #c9a86c;"></i>
+            {{ translateService.currentLang === 'ar' ? 'حاسبة الكاش والأقساط' : 'Installment Calculator' }}
+          </h3>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
+              <span>{{ translateService.currentLang === 'ar' ? 'المقدم (%)' : 'Down Payment (%)' }}</span>
+              <strong>{{ downPaymentPct }}%</strong>
+            </label>
+            <input type="range" min="5" max="70" step="5" [value]="downPaymentPct"
+              (input)="onDownPaymentChange($event)" style="width:100%; accent-color:#c9a86c;">
+          </div>
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label style="display:flex; justify-content:space-between; font-size:0.85rem;">
+              <span>{{ translateService.currentLang === 'ar' ? 'مدة التقسيط (سنوات)' : 'Installment Years' }}</span>
+              <strong>{{ installmentYears }} {{ translateService.currentLang === 'ar' ? 'سنوات' : 'yrs' }}</strong>
+            </label>
+            <input type="range" min="1" max="12" step="1" [value]="installmentYears"
+              (input)="onInstallmentYearsChange($event)" style="width:100%; accent-color:#c9a86c;">
+          </div>
+          <div class="price-breakdown" style="margin-top: 8px;">
+            <div class="breakdown-row" style="margin-bottom: 6px;">
+              <span>{{ translateService.currentLang === 'ar' ? 'قيمة المقدم' : 'Down Payment' }}</span>
+              <strong>{{ getDownPaymentAmount(property.price) | currency:'EGP':'symbol':'1.0-0' }}</strong>
+            </div>
+            <div class="breakdown-row">
+              <span>{{ translateService.currentLang === 'ar' ? 'القسط الشهري التقديري' : 'Est. Monthly' }}</span>
+              <strong class="total-price">{{ getMonthlyInstallment(property.price) | currency:'EGP':'symbol':'1.0-0' }}</strong>
+            </div>
+          </div>
+        </div>
+
       </div>
     </aside>
 

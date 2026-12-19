@@ -179,7 +179,8 @@ export class PropertiesPageComponent implements OnInit {
     minPrice: [''],
     maxPrice: [''],
     bedrooms: [''],
-    bathrooms: ['']
+    bathrooms: [''],
+    sort: ['-promotionScore,-createdAt']
   });
 
   // ── Filter tabs — aligned with backend enum exactly ───────────────────────
@@ -221,6 +222,7 @@ export class PropertiesPageComponent implements OnInit {
           maxPrice: filters.maxPrice ? filters.maxPrice.toString() : '',
           bedrooms: filters.bedrooms ? filters.bedrooms.toString() : '',
           bathrooms: filters.bathrooms ? filters.bathrooms.toString() : '',
+          sort: filters.sort || '-promotionScore,-createdAt',
         }, { emitEvent: false });
 
         this.svc.setFilters(filters);
@@ -398,6 +400,7 @@ export class PropertiesPageComponent implements OnInit {
       maxPrice: cleanNum(params['maxPrice']),
       bedrooms: cleanNum(params['bedrooms']),
       bathrooms: cleanNum(params['bathrooms']),
+      sort: cleanStr(params['sort']) || '-promotionScore,-createdAt',
       page: cleanNum(params['page']) || 1,
       cursor: cleanStr(params['cursor']),
     };
@@ -465,6 +468,7 @@ export class PropertiesPageComponent implements OnInit {
     const maxPrice = cleanNum(val.maxPrice);
     const bedrooms = cleanNum(val.bedrooms);
     const bathrooms = cleanNum(val.bathrooms);
+    const sort = cleanStr(val.sort);
 
     if (search) queryParams.search = search;
     if (city) queryParams.city = city;
@@ -472,6 +476,7 @@ export class PropertiesPageComponent implements OnInit {
     if (maxPrice) queryParams.maxPrice = maxPrice;
     if (bedrooms) queryParams.bedrooms = bedrooms;
     if (bathrooms) queryParams.bathrooms = bathrooms;
+    if (sort) queryParams.sort = sort;
 
     this.router.navigate([], { queryParams });
   }
@@ -483,7 +488,8 @@ export class PropertiesPageComponent implements OnInit {
       minPrice: '',
       maxPrice: '',
       bedrooms: '',
-      bathrooms: ''
+      bathrooms: '',
+      sort: '-promotionScore,-createdAt'
     });
     this.filteredLocations = [...this.upperEgyptLocations];
     this.isCityDropdownOpen = false;

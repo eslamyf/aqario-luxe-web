@@ -183,6 +183,10 @@ export class PropertiesService {
       params = params.set('limit', String(Number(filters.limit)));
     }
 
+    if (filters?.sort) {
+      params = params.set('sort', filters.sort);
+    }
+
     if (filters?.cursor && String(filters.cursor).trim()) {
       params = params.set('cursor', String(filters.cursor).trim());
     }
